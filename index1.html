@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>카페&스터디 — 카페 탐방 × 스터디 모임</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,400&family=Noto+Sans+KR:wght@300;400;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--e:#1C0F0A;--c:#C8844A;--cr:#F2E0C4;--w:#FBF6EE;--m:#8B7355;--b:#E8D5B8}
+html{scroll-behavior:smooth}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--w);color:var(--e);overflow-x:hidden}
+
+/* ─── LOADING SCREEN ─── */
+#loader{position:fixed;inset:0;background:var(--e);z-index:9999;display:flex;align-items:center;justify-content:center;transition:opacity .6s .2s}
+#loader.hide{opacity:0;pointer-events:none}
+.loader-text{font-family:'Playfair Display',serif;font-size:3rem;font-weight:900;color:var(--cr);overflow:hidden}
+.loader-text span{display:inline-block;animation:loader-pop .8s cubic-bezier(.2,1,.3,1) both}
+.loader-text span:nth-child(1){animation-delay:.1s}
+.loader-text span:nth-child(2){animation-delay:.15s;font-style:italic;color:var(--c)}
+.loader-text span:nth-child(3){animation-delay:.2s}
+.loader-text span:nth-child(4){animation-delay:.25s}
+.loader-text span:nth-child(5){animation-delay:.3s}
+.loader-text span:nth-child(6){animation-delay:.35s}
+.loader-text span:nth-child(7){animation-delay:.4s}
+.loader-text span:nth-child(8){animation-delay:.45s}
+@keyframes loader-pop{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}
+
+/* ─── STICKY SIDE NAV ─── */
+.side-nav{position:fixed;left:2rem;top:50%;transform:translateY(-50%);z-index:100;display:flex;flex-direction:column;gap:1.8rem}
+.side-nav-dot{width:8px;height:8px;border-radius:50%;background:var(--b);cursor:pointer;transition:all .3s;position:relative}
+.side-nav-dot.active{background:var(--c);transform:scale(1.4)}
+.side-nav-dot:hover::after{content:attr(data-label);position:absolute;left:1.4rem;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:.65rem;letter-spacing:.1em;color:var(--c);font-family:'Space Mono',monospace}
+
+/* ─── PROGRESS BAR ─── */
+.progress{position:fixed;top:0;left:0;height:2px;background:var(--c);z-index:999;transition:width .1s}
+
+/* ─── SECTION 1: FULLSCREEN SPLIT COVER ─── */
+#s1{height:100vh;display:grid;grid-template-columns:55% 45%;position:relative}
+.s1-left{background:var(--e);display:flex;flex-direction:column;justify-content:flex-end;padding:5% 8% 5%;position:relative;overflow:hidden}
+.s1-left::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:repeating-linear-gradient(45deg,transparent,transparent 40px,rgba(255,255,255,.01) 40px,rgba(255,255,255,.01) 41px)}
+.s1-eyebrow{font-family:'Space Mono',monospace;font-size:.7rem;letter-spacing:.2em;color:rgba(255,255,255,.35);margin-bottom:1.5rem;text-transform:uppercase}
+.s1-title{font-family:'Playfair Display',serif;font-weight:900;line-height:.88;color:var(--cr)}
+.s1-title .big{font-size:clamp(4.5rem,18vw,10rem);display:block}
+.s1-title .mid{font-size:clamp(3rem,12vw,5.5rem);font-style:italic;color:var(--c);display:block;margin:-.5rem 0}
+.s1-title .stroke{font-size:clamp(4.5rem,18vw,10rem);display:block;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.25)}
+.s1-bottom{margin-top:3rem;display:flex;align-items:center;justify-content:center;gap:2rem;flex-wrap:wrap;text-align:center}
+.s1-tag{font-size:.72rem;color:rgba(255,255,255,.4);line-height:1.7}
+.s1-btn{flex-shrink:0;padding:.85rem 2rem;background:var(--c);color:var(--e);font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;border-radius:2px;transition:all .2s}
+.s1-btn:hover{background:var(--cr);transform:translateY(-2px)}
+
+.s1-right{position:relative;background:var(--cr);overflow:hidden;cursor:none}
+.s1-right::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 38px,rgba(107,58,42,.06) 38px,rgba(107,58,42,.06) 39px)}
+.s1-counter{position:absolute;top:2rem;right:2rem;font-family:'Space Mono',monospace;font-size:.65rem;color:var(--m);letter-spacing:.1em}
+.s1-big-char{position:absolute;font-family:'Playfair Display',serif;font-size:22rem;font-weight:900;color:rgba(107,58,42,.06);right:-5%;bottom:-8%;line-height:1;pointer-events:none;user-select:none}
+.s1-center-art{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.s1-coffee-cup{font-size:8rem;animation:breathe 4s ease-in-out infinite;display:block}
+@keyframes breathe{0%,100%{transform:scale(1) translateY(0)}50%{transform:scale(1.05) translateY(-10px)}}
+.s1-steam{font-size:2rem;opacity:.4;animation:steam-up 3s ease-in-out infinite;display:block;margin-top:-1rem}
+@keyframes steam-up{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-12px);opacity:.15}}
+.s1-label-ring{position:absolute;bottom:3rem;left:50%;transform:translateX(-50%);font-family:'Space Mono',monospace;font-size:.58rem;letter-spacing:.2em;color:var(--m);text-transform:uppercase;text-align:center}
+
+/* scroll hint */
+.scroll-hint{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.5rem;z-index:5}
+.scroll-hint span{font-size:.55rem;letter-spacing:.2em;color:rgba(255,255,255,.2);text-transform:uppercase;font-family:'Space Mono',monospace}
+.scroll-bar{width:1px;height:50px;background:linear-gradient(to bottom,var(--c),transparent);animation:drop 2s ease-in-out infinite}
+@keyframes drop{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ─── SECTION 2: TICKER + 3COL ─── */
+#s2{background:var(--c);overflow:hidden;padding:.8rem 0;border-top:1px solid rgba(255,255,255,.15);border-bottom:1px solid rgba(255,255,255,.15)}
+.ticker-wrap{display:flex;animation:ticker 18s linear infinite}
+.ticker-item{padding:0 2.5rem;font-family:'Playfair Display',serif;font-size:.9rem;font-style:italic;color:var(--e);white-space:nowrap;display:flex;align-items:center;gap:2rem}
+.ticker-item::after{content:'✦';font-style:normal;font-size:.6rem;opacity:.5}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ─── SECTION 3: MAGAZINE SPREAD ─── */
+#s3{padding:5rem 6%;background:#F2E0C4}
+#s3 .s3-inner{max-width:1000px;margin:0 auto}
+#s3 .s3-head{text-align:center;margin-bottom:3rem}
+#s3 .s3-eyebrow{font-family:'Space Mono',monospace;font-size:.58rem;letter-spacing:.25em;text-transform:uppercase;color:#6B3A2A;margin-bottom:.7rem}
+#s3 .s3-title{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;color:#1C0F0A;line-height:1.2}
+#s3 .s3-title em{font-style:italic;color:#C8844A}
+.s3-cards{display:flex;flex-direction:column;gap:1px;background:#DDD0B8}
+.s3-card{background:white;display:grid;grid-template-columns:80px 1fr;align-items:stretch;min-height:120px;transition:background .2s}
+.s3-card:hover{background:#FBF6EE}
+.s3-card-left{background:#1C0F0A;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem .8rem;gap:.6rem}
+.s3-card:nth-child(2) .s3-card-left{background:#3d2510}
+.s3-card:nth-child(3) .s3-card-left{background:#C8844A}
+.s3-card-num{font-family:'Space Mono',monospace;font-size:.55rem;color:rgba(255,255,255,.4);letter-spacing:.1em}
+.s3-card-icon{font-size:1.8rem}
+.s3-card-right{padding:1.8rem 2rem;display:flex;flex-direction:column;justify-content:center}
+.s3-card-title{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:900;color:#1C0F0A;margin-bottom:.4rem}
+.s3-card-desc{font-size:.82rem;color:#8B7355;line-height:1.75}
+.s3-card-eng{font-family:'Space Mono',monospace;font-size:.55rem;letter-spacing:.12em;color:#C8844A;margin-top:.6rem;text-transform:uppercase}ty:.8}
+
+/* ─── SECTION 4: HORIZONTAL SCROLL CAFES ─── */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.h-spec{font-size:.68rem;color:var(--m)}
+
+/* ─── SECTION 5: TIMELINE DIAGONAL ─── */
+#s5{background:var(--e);padding:7rem 10%;position:relative;overflow:hidden}
+#s5::before{content:'HOW';position:absolute;right:-3%;top:50%;transform:translateY(-50%);font-family:'Playfair Display',serif;font-size:18rem;font-weight:900;color:rgba(255,255,255,.02);pointer-events:none;white-space:nowrap}
+.s5-eyebrow{font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:.25em;color:var(--c);text-transform:uppercase;margin-bottom:3rem;display:flex;align-items:center;gap:.8rem}
+.s5-eyebrow::before{content:'';width:24px;height:1px;background:var(--c)}
+.s5-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:3rem;position:relative}
+.s5-steps::before{content:'';position:absolute;top:2.5rem;left:5%;right:5%;height:1px;background:linear-gradient(to right,var(--c),rgba(200,132,74,.1));z-index:0}
+.s5-step{position:relative;z-index:1}
+.s5-step-icon-wrap{width:50px;height:50px;border:1px solid rgba(200,132,74,.3);display:flex;align-items:center;justify-content:center;margin-bottom:1.5rem;background:var(--e);font-size:1.4rem;transition:all .3s}
+.s5-step:hover .s5-step-icon-wrap{border-color:var(--c);background:rgba(200,132,74,.1)}
+.s5-step-num{font-family:'Space Mono',monospace;font-size:.6rem;color:var(--c);letter-spacing:.15em;margin-bottom:.5rem}
+.s5-step-title{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:900;color:var(--cr);margin-bottom:.5rem}
+.s5-step-desc{font-size:.78rem;color:rgba(255,255,255,.35);line-height:1.75}
+
+/* ─── SECTION 6: FULL BG QUOTE ─── */
+#s6{height:70vh;background:var(--cr);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+#s6::before{content:'"';font-family:'Playfair Display',serif;font-size:30rem;font-weight:900;color:rgba(107,58,42,.07);position:absolute;top:-10%;left:-3%;line-height:1}
+.s6-inner{text-align:center;position:relative;z-index:1;padding:0 10%}
+.s6-quote{font-family:'Playfair Display',serif;font-size:clamp(1.8rem,4vw,3.2rem);font-weight:900;font-style:italic;color:var(--e);line-height:1.3;margin-bottom:1.5rem}
+.s6-quote em{color:var(--c);font-style:normal}
+.s6-author{font-family:'Space Mono',monospace;font-size:.65rem;letter-spacing:.2em;color:var(--m);text-transform:uppercase}
+.s6-cta-wrap{margin-top:3rem;display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
+.s6-btn-main{padding:1rem 2.5rem;background:var(--e);color:var(--cr);font-size:.82rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;border-radius:2px;transition:all .2s;display:inline-flex;align-items:center;gap:.6rem}
+.s6-btn-main:hover{background:#3d2510;transform:translateY(-3px)}
+.s6-btn-ghost{padding:1rem 2rem;border:1.5px solid var(--e);color:var(--e);font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;border-radius:2px;transition:all .2s}
+.s6-btn-ghost:hover{background:var(--e);color:var(--cr)}
+
+/* ─── SECTION 7: REVIEW GRID ─── */
+#s7{padding:7rem 6%;background:var(--w)}
+.s7-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:3rem;flex-wrap:wrap;gap:1rem}
+.s7-title{font-family:'Playfair Display',serif;font-size:clamp(2rem,4vw,3rem);font-weight:900;color:var(--e)}
+.s7-title em{font-style:italic;color:var(--c)}
+.s7-sub{font-size:.82rem;color:var(--m);max-width:240px;line-height:1.7;text-align:right}
+.review-mosaic{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:auto auto;gap:1rem}
+.rv{padding:2.5rem;position:relative;overflow:hidden}
+.rv::before{content:'"';font-family:'Playfair Display',serif;font-size:6rem;font-weight:900;position:absolute;top:-1rem;left:1rem;line-height:1;opacity:.08}
+.rv-big{grid-column:1;grid-row:1/3;background:var(--e)}
+.rv-big .rv-text{font-family:'Playfair Display',serif;font-size:1.2rem;font-style:italic;color:var(--cr);line-height:1.75;margin-bottom:1.5rem}
+.rv-big .rv-author{font-family:'Space Mono',monospace;font-size:.62rem;color:rgba(255,255,255,.3);letter-spacing:.1em}
+.rv-a{background:var(--c)}
+.rv-b{background:var(--cr)}
+.rv-c{background:white;border:1px solid var(--b)}
+.rv-d{background:#3d2510}
+.rv .rv-stars{font-size:.8rem;margin-bottom:.8rem}
+.rv-a .rv-stars,.rv-a .rv-stars,.rv-d .rv-stars{color:var(--cr)}
+.rv-b .rv-stars,.rv-c .rv-stars{color:var(--c)}
+.rv .rv-text{font-family:'Playfair Display',serif;font-size:.9rem;font-style:italic;line-height:1.7;margin-bottom:.8rem}
+.rv-a .rv-text{color:var(--e)}.rv-d .rv-text{color:var(--cr)}
+.rv-b .rv-text{color:var(--e)}
+.rv-c .rv-text{color:var(--e)}
+.rv .rv-author{font-size:.7rem;font-family:'Space Mono',monospace;letter-spacing:.08em}
+.rv-a .rv-author{color:rgba(28,15,10,.5)}.rv-d .rv-author{color:rgba(242,224,196,.5)}
+.rv-b .rv-author{color:rgba(28,15,10,.4)}
+.rv-c .rv-author{color:var(--m)}
+
+/* ─── APPLY PAGE ─── */
+#ap{display:none;min-height:100vh}
+#ap.on{display:block}
+.ap-nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1.2rem 6%;background:var(--w);border-bottom:1px solid var(--b)}
+.ap-logo{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:900;color:var(--e)}
+.ap-logo em{font-style:italic;color:var(--c)}
+.ap-back{background:none;border:1px solid var(--b);padding:.5rem 1.2rem;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--m);cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all .2s}
+.ap-back:hover{border-color:var(--c);color:var(--c)}
+
+.ap-layout{display:grid;grid-template-columns:40% 60%}
+.ap-panel{background:var(--e);padding:5rem 6%;position:sticky;top:64px;height:calc(100vh - 64px);display:flex;flex-direction:column;justify-content:space-between}
+.ap-panel-top{}
+.ap-panel-tag{font-family:'Space Mono',monospace;font-size:.58rem;letter-spacing:.25em;color:var(--c);text-transform:uppercase;margin-bottom:2rem;display:flex;align-items:center;gap:.6rem}
+.ap-panel-tag::before{content:'';width:16px;height:1px;background:var(--c)}
+.ap-panel-title{font-family:'Playfair Display',serif;font-size:2.5rem;font-weight:900;color:var(--cr);line-height:1.15;margin-bottom:1.5rem}
+.ap-panel-title em{font-style:italic;color:var(--c)}
+.ap-panel-desc{font-size:.82rem;color:rgba(255,255,255,.35);line-height:1.9}
+.ap-panel-bottom{}
+.ap-panel-info{font-family:'Space Mono',monospace;font-size:.6rem;color:rgba(255,255,255,.18);letter-spacing:.08em;line-height:2.2;padding-top:2rem;border-top:1px solid rgba(255,255,255,.07)}
+
+.ap-form{padding:4rem 7%;overflow-y:auto}
+.ap-form::-webkit-scrollbar{width:3px}
+.ap-form::-webkit-scrollbar-thumb{background:var(--b)}
+.f-section{margin-bottom:2.5rem}
+.f-sec-title{font-family:'Space Mono',monospace;font-size:.58rem;letter-spacing:.22em;text-transform:uppercase;color:var(--c);padding-bottom:.7rem;border-bottom:1px solid var(--b);margin-bottom:1.3rem;display:flex;justify-content:space-between}
+.f-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.f-g{margin-bottom:.85rem}
+.f-l{display:block;font-size:.7rem;font-weight:700;color:var(--e);margin-bottom:.35rem;letter-spacing:.02em}
+.req{color:var(--c)}
+.f-i,.f-s,.f-t{width:100%;padding:.75rem .95rem;border:1px solid var(--b);background:white;font-family:'Noto Sans KR',sans-serif;font-size:.84rem;color:var(--e);outline:none;transition:border-color .2s,box-shadow .2s;border-radius:0}
+.f-i::placeholder,.f-t::placeholder{color:#ccc;font-size:.8rem}
+.f-i:focus,.f-s:focus,.f-t:focus{border-color:var(--c);box-shadow:0 0 0 2px rgba(200,132,74,.1)}
+.f-t{resize:vertical;min-height:85px;line-height:1.6}
+.r-group{display:flex;flex-direction:column;gap:.45rem}
+.r-item{display:flex;align-items:center;gap:.85rem;padding:.75rem 1rem;border:1px solid var(--b);background:white;cursor:pointer;transition:all .18s}
+.r-item:hover{border-color:var(--c);background:#fdf8f2}
+.r-item.sel{border-color:var(--c);background:rgba(200,132,74,.05)}
+.r-dot{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--b);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:border-color .18s}
+.r-item.sel .r-dot{border-color:var(--c)}
+.r-dot-in{width:6px;height:6px;border-radius:50%;background:var(--c);display:none}
+.r-item.sel .r-dot-in{display:block}
+.r-label{font-size:.82rem;color:var(--e)}
+.f-submit{width:100%;padding:1rem;background:var(--e);color:var(--cr);border:none;font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;margin-top:2rem;display:flex;align-items:center;justify-content:center;gap:.6rem;font-family:'Noto Sans KR',sans-serif;transition:background .2s}
+.f-submit:hover{background:#3d2510}
+
+.ap-success{display:none;flex-direction:column;align-items:center;justify-content:center;padding:6rem 2rem;text-align:center;min-height:60vh}
+.ap-success.on{display:flex}
+.ap-success-icon{font-size:4rem;margin-bottom:1.5rem}
+.ap-success h2{font-family:'Playfair Display',serif;font-size:2.2rem;font-style:italic;color:var(--e);margin-bottom:.8rem}
+.ap-success p{color:var(--m);font-size:.88rem;line-height:1.8}
+.ap-go-home{margin-top:2rem;padding:.85rem 2.5rem;background:var(--e);color:var(--cr);font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;border:none;font-family:'Noto Sans KR',sans-serif;transition:background .2s}
+.ap-go-home:hover{background:#3d2510}
+
+footer{background:var(--e);padding:2.5rem 6%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.f-logo{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:900;color:var(--cr)}
+.f-logo em{font-style:italic;color:var(--c)}
+.f-copy{font-family:'Space Mono',monospace;font-size:.58rem;color:rgba(255,255,255,.18);letter-spacing:.1em}
+
+.rv{transition:transform .25s}
+.rv:hover{transform:scale(1.01)}
+
+@media(max-width:900px){
+  #s1{grid-template-columns:1fr;height:auto;min-height:100vh}
+  .s1-right{display:none}
+  .s3-block{min-height:200px}
+  .s5-steps{grid-template-columns:1fr 1fr;gap:2rem}
+  .review-mosaic{grid-template-columns:1fr 1fr}
+  .rv-big{grid-column:1/3;grid-row:auto}
+  
+  .ap-layout{grid-template-columns:1fr}
+  .ap-panel{display:none}
+  .f-row{grid-template-columns:1fr}
+  .side-nav{display:none}
+}
+@media(max-width:900px){#s4,#s4 *{display:none!important;height:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;border:none!important}}</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-text">
+    <span>카</span><span>페</span><span>&</span><span>스</span><span>터</span><span>디</span>
+  </div>
+</div>
+
+<div class="progress" id="prog"></div>
+<div class="side-nav" id="sideNav">
+  <div class="side-nav-dot active" data-label="Cover" onclick="scrollTo(0,0)"></div>
+  <div class="side-nav-dot" data-label="Story" onclick="document.getElementById('s3').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="side-nav-dot" data-label="Cafes" onclick="document.getElementById('s4').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="side-nav-dot" data-label="How" onclick="document.getElementById('s5').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="side-nav-dot" data-label="Reviews" onclick="document.getElementById('s7').scrollIntoView({behavior:'smooth'})"></div>
+</div>
+
+<div id="main">
+
+<!-- S1: COVER -->
+<section id="s1">
+  <div class="s1-left">
+    <div class="s1-eyebrow">Cafe × Study · Est. 2025 · Incheon</div>
+    <h1 class="s1-title">
+      <span class="big">카페</span>
+      <span class="mid">&</span>
+      <span class="stroke">스터디</span>
+    </h1>
+    <div class="s1-bottom">
+      <p class="s1-tag">카페 탐방도 하고<br>공부도 하고 — 일석이조</p>
+      <a href="#" onclick="showAP();return false;" class="s1-btn">Join Now →</a>
+    </div>
+    <div class="scroll-hint">
+      <span>Scroll</span>
+      <div class="scroll-bar"></div>
+    </div>
+  </div>
+  <div class="s1-right">
+    <div class="s1-counter">01 / 05</div>
+    <div class="s1-big-char">☕</div>
+    <div class="s1-center-art">
+      <span class="s1-coffee-cup">☕</span>
+      <span class="s1-steam">〰</span>
+    </div>
+    <div class="s1-label-ring">Cafe Hopping × Deep Focus</div>
+  </div>
+</section>
+
+<!-- S2: TICKER -->
+<section id="s2">
+  <div class="ticker-wrap">
+    <div class="ticker-item">카페 탐방</div>
+    <div class="ticker-item">함께 공부</div>
+    <div class="ticker-item">일석이조</div>
+    <div class="ticker-item">Cafe Hopping</div>
+    <div class="ticker-item">Deep Focus</div>
+    <div class="ticker-item">New Friends</div>
+    <div class="ticker-item">카페 탐방</div>
+    <div class="ticker-item">함께 공부</div>
+    <div class="ticker-item">일석이조</div>
+    <div class="ticker-item">Cafe Hopping</div>
+    <div class="ticker-item">Deep Focus</div>
+    <div class="ticker-item">New Friends</div>
+  </div>
+</section>
+
+<!-- S3: FEATURE CARDS -->
+<section id="s3">
+  <div class="s3-inner">
+    <div class="s3-head">
+      <div class="s3-eyebrow">카페&스터디 소개</div>
+      <h2 class="s3-title">커피 한 잔으로 <em>두 배의 즐거움</em></h2>
+    </div>
+    <div class="s3-cards">
+      <div class="s3-card">
+        <div class="s3-card-left">
+          <span class="s3-card-num">01</span>
+          <span class="s3-card-icon">☕</span>
+        </div>
+        <div class="s3-card-right">
+          <h3 class="s3-card-title">카페 탐방</h3>
+          <p class="s3-card-desc">매주 멤버가 돌아가며 새로운 카페를 추천해요. 몰랐던 감성 카페를 함께 발견하는 특별한 재미.</p>
+          <div class="s3-card-eng">Cafe Hopping Every Week</div>
+        </div>
+      </div>
+      <div class="s3-card">
+        <div class="s3-card-left">
+          <span class="s3-card-num">02</span>
+          <span class="s3-card-icon">📚</span>
+        </div>
+        <div class="s3-card-right">
+          <h3 class="s3-card-title">자유 스터디</h3>
+          <p class="s3-card-desc">각자 원하는 것 가져와서 약 1시간 집중. 시험, 독서, 업무, 자격증 뭐든 환영해요.</p>
+          <div class="s3-card-eng">Free Study / Your Own Pace</div>
+        </div>
+      </div>
+      <div class="s3-card">
+        <div class="s3-card-left">
+          <span class="s3-card-num">03</span>
+          <span class="s3-card-icon">✨</span>
+        </div>
+        <div class="s3-card-right">
+          <h3 class="s3-card-title">일석이조</h3>
+          <p class="s3-card-desc">카페 탐방의 설렘과 스터디의 성취감을 동시에. 자연스럽게 좋은 동료도 만나게 돼요.</p>
+          <div class="s3-card-eng">Two Birds, One Stone</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- S5: HOW -->
+<section id="s5">
+  <div class="s5-eyebrow">How it works</div>
+  <div class="s5-steps">
+    <div class="s5-step">
+      <div class="s5-step-icon-wrap">🗓️</div>
+      <div class="s5-step-num">01</div>
+      <h3 class="s5-step-title">일정 & 카페 정하기</h3>
+      <p class="s5-step-desc">멤버끼리 날짜를 맞추고 이번 주 담당자가 카페를 추천해요.</p>
+    </div>
+    <div class="s5-step">
+      <div class="s5-step-icon-wrap">☕</div>
+      <div class="s5-step-num">02</div>
+      <h3 class="s5-step-title">카페에서 만나기</h3>
+      <p class="s5-step-desc">정해진 카페에서 모여 각자 음료 주문하고 자리 세팅.</p>
+    </div>
+    <div class="s5-step">
+      <div class="s5-step-icon-wrap">📚</div>
+      <div class="s5-step-num">03</div>
+      <h3 class="s5-step-title">집중 스터디 타임</h3>
+      <p class="s5-step-desc">각자 가져온 것에 집중해 1시간 딥 포커스 타임.</p>
+    </div>
+    <div class="s5-step">
+      <div class="s5-step-icon-wrap">💬</div>
+      <div class="s5-step-num">04</div>
+      <h3 class="s5-step-title">공유 & 마무리</h3>
+      <p class="s5-step-desc">오늘 한 것 간단히 공유하고 카페 후기도 남겨요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- S6: FULL QUOTE CTA -->
+<section id="s6">
+  <div class="s6-inner">
+    <p class="s6-quote">"카페에서 공부하면<br><em>더 잘 된다는 거</em><br>이미 알고 있잖아요"</p>
+    <div class="s6-author">— BREW&STUDY · 카페 탐방 × 스터디 모임</div>
+    <div class="s6-cta-wrap">
+      <a href="#" onclick="showAP();return false;" class="s6-btn-main">모임 신청하기 →</a>
+      <a href="#s7" class="s6-btn-ghost">후기 보기</a>
+    </div>
+  </div>
+</section>
+
+<!-- S7: REVIEWS -->
+<section id="s7">
+  <div class="s7-header">
+    <h2 class="s7-title">멤버들의<br><em>솔직한 후기</em></h2>
+    <p class="s7-sub">실제 참여한 멤버들의 이야기를 들어보세요</p>
+  </div>
+  <div class="review-mosaic">
+    <div class="rv rv-big">
+      <p class="rv-text">"매번 새로운 카페를 가니까 지루할 틈이 없어요. 카페 탐방이 목적이 되니까 오히려 더 기대되고, 그러다 보니 공부도 더 열심히 하게 됐어요."</p>
+      <div class="rv-author">— 김O연님 · 직장인</div>
+    </div>
+    <div class="rv rv-a">
+      <div class="rv-stars">★★★★★</div>
+      <p class="rv-text">"혼자 카페 공부는 금방 지쳤는데 함께하니 훨씬 오래 집중했어요."</p>
+      <div class="rv-author">— 이O준님</div>
+    </div>
+    <div class="rv rv-b">
+      <div class="rv-stars">★★★★★</div>
+      <p class="rv-text">"카페 탐방 덕분에 몰랐던 좋은 카페들을 많이 알게 됐어요!"</p>
+      <div class="rv-author">— 박O민님</div>
+    </div>
+    <div class="rv rv-c">
+      <div class="rv-stars">★★★★★</div>
+      <p class="rv-text">"서로 동기부여도 되고 좋은 친구들도 많이 사귀었어요."</p>
+      <div class="rv-author">— 최O진님</div>
+    </div>
+    <div class="rv rv-d">
+      <div class="rv-stars">★★★★★</div>
+      <p class="rv-text">"공부하면서 카페 탐방 리스트도 쌓이니 뿌듯해요!"</p>
+      <div class="rv-author">— 정O현님</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span class="f-logo">카페<em>&</em>스터디</span>
+  <span class="f-copy">© 2025 — 카페 탐방 × 스터디 모임 · 인천</span>
+</footer>
+
+</div><!-- /main -->
+
+<!-- APPLY PAGE -->
+<div id="ap">
+  <div class="ap-nav">
+    <span class="ap-logo">카페<em>&</em>스터디</span>
+    <button class="ap-back" onclick="hideAP()">← Back</button>
+  </div>
+  <div class="ap-layout">
+    <div class="ap-panel">
+      <div class="ap-panel-top">
+        <div class="ap-panel-tag">Application</div>
+        <h2 class="ap-panel-title">카페<em>&</em><br>스터디<br>모임</h2>
+        <p class="ap-panel-desc">카페 탐방의 즐거움과 스터디의 성취감을 동시에. 신청 후 확인을 거쳐 개별 연락드립니다.</p>
+      </div>
+      <div class="ap-panel-bottom">
+        <div class="ap-panel-info">
+          ☕ 매주 또는 격주<br>
+          📍 인천/수도권 카페<br>
+          ⏱ 약 1시간<br>
+          💰 음료비만 부담
+        </div>
+      </div>
+    </div>
+    <div class="ap-form">
+      <div id="apForm">
+        <div class="f-section">
+          <div class="f-sec-title">기본 정보 <span>* 필수항목</span></div>
+          <div class="f-row">
+            <div class="f-g"><label class="f-l">이름 <span class="req">*</span></label><input class="f-i" id="fn" placeholder="홍길동"></div>
+            <div class="f-g"><label class="f-l">나이 <span class="req">*</span></label><input class="f-i" id="fa" placeholder="25"></div>
+          </div>
+          <div class="f-g"><label class="f-l">연락처 <span class="req">*</span></label><input class="f-i" id="fp" type="tel" placeholder="010-1234-5678"></div>
+          <div class="f-row">
+            <div class="f-g"><label class="f-l">직업</label><input class="f-i" id="fj" placeholder="대학생 / 직장인"></div>
+            <div class="f-g"><label class="f-l">거주지</label><input class="f-i" id="fl" placeholder="인천, 부평 등"></div>
+          </div>
+        </div>
+        <div class="f-section">
+          <div class="f-sec-title">스터디 정보</div>
+          <div class="f-g"><label class="f-l">참여 가능 시간 <span class="req">*</span></label><input class="f-i" id="ft" placeholder="평일 저녁, 주말 오전 등"></div>
+          <div class="f-g"><label class="f-l">공부할 내용</label><input class="f-i" id="fs" placeholder="자격증, 독서, 외국어 등"></div>
+          <div class="f-g"><label class="f-l">좋아하는 카페 스타일</label><input class="f-i" id="fc" placeholder="조용한 카페, 감성 카페 등"></div>
+          <div class="f-g"><label class="f-l">자기소개 & 지원 동기</label><textarea class="f-t" id="fm" placeholder="자유롭게 적어주세요 ☕"></textarea></div>
+        </div>
+        <div class="f-section">
+          <div class="f-sec-title">카페 공부 경험</div>
+          <div class="r-group">
+            <div class="r-item" onclick="sel(this)"><div class="r-dot"><div class="r-dot-in"></div></div><span class="r-label">카페 공부 처음이에요</span></div>
+            <div class="r-item" onclick="sel(this)"><div class="r-dot"><div class="r-dot-in"></div></div><span class="r-label">가끔 혼자 카페 공부해요</span></div>
+            <div class="r-item" onclick="sel(this)"><div class="r-dot"><div class="r-dot-in"></div></div><span class="r-label">카페 공부 베테랑이에요 ☕</span></div>
+          </div>
+        </div>
+        <button class="f-submit" onclick="doSubmit()">Submit Application →</button>
+      </div>
+      <div class="ap-success" id="apOk">
+        <div class="ap-success-icon">☕</div>
+        <h2>환영해요!<br>카페&스터디</h2>
+        <p>신청해주셔서 감사합니다.<br>확인 후 빠르게 연락드릴게요 📚</p>
+        <button class="ap-go-home" onclick="hideAP()">Back to Main</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 로더
+window.addEventListener('load',()=>{
+  setTimeout(()=>document.getElementById('loader').classList.add('hide'),1200);
+});
+
+// 프로그레스바 + 사이드 닷
+window.addEventListener('scroll',()=>{
+  const p=(window.scrollY/(document.body.scrollHeight-window.innerHeight))*100;
+  document.getElementById('prog').style.width=p+'%';
+  const sections=['s1','s3','s5','s7'];
+  const dots=document.querySelectorAll('.side-nav-dot');
+  sections.forEach((id,i)=>{
+    const el=document.getElementById(id);
+    if(!el)return;
+    const r=el.getBoundingClientRect();
+    if(r.top<=window.innerHeight/2&&r.bottom>=window.innerHeight/2)dots[i]?.classList.add('active');
+    else dots[i]?.classList.remove('active');
+  });
+});
+
+// show/hide apply
+function showAP(){document.getElementById('main').style.display='none';const ap=document.getElementById('ap');ap.classList.add('on');window.scrollTo(0,0)}
+function hideAP(){document.getElementById('main').style.display='block';document.getElementById('ap').classList.remove('on');window.scrollTo(0,0)}
+function sel(el){document.querySelectorAll('.r-item').forEach(i=>i.classList.remove('sel'));el.classList.add('sel')}
+
+async function doSubmit(){
+  const n=document.getElementById('fn').value.trim();
+  const p=document.getElementById('fp').value.trim();
+  const a=document.getElementById('fa').value.trim();
+  const t=document.getElementById('ft').value.trim();
+  if(!n||!p||!a||!t){alert('이름, 연락처, 나이, 참여 가능 시간은 필수예요 😊');return}
+  const btn=document.querySelector('.f-submit');
+  btn.textContent='Submitting...';btn.disabled=true;
+  const sr=document.querySelector('.r-item.sel .r-label');
+  const data={이름:n,연락처:p,나이:a,직업:document.getElementById('fj').value.trim()||'미입력',거주지:document.getElementById('fl').value.trim()||'미입력',참여가능시간:t,공부내용:document.getElementById('fs').value.trim()||'미입력',카페스타일:document.getElementById('fc').value.trim()||'미입력',자기소개:document.getElementById('fm').value.trim()||'미입력',카페경험:sr?sr.textContent:'미선택'};
+  try{
+    const res=await fetch('https://formspree.io/f/mojzpkpo',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data)});
+    if(res.ok){document.getElementById('apForm').style.display='none';document.getElementById('apOk').classList.add('on');window.scrollTo(0,0)}
+    else{alert('오류가 발생했어요. 다시 시도해주세요.');btn.textContent='Submit Application →';btn.disabled=false}
+  }catch(e){alert('네트워크 오류');btn.textContent='Submit Application →';btn.disabled=false}
+}
+</script>
+</body>
+</html>
